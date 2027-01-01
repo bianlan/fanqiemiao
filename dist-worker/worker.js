@@ -1852,6 +1852,10 @@ input{width:100%;padding:8px;box-sizing:border-box}
 button{margin-top:16px;padding:8px 16px}
 nav a{margin-right:12px}
 pre{white-space:pre-wrap;background:#f6f6f6;padding:12px}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px}
+th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+h2{margin-top:28px;font-size:1.2em}
 .err{color:#a00}
 </style></head><body>${body}</body></html>`;
 }
@@ -1884,12 +1888,82 @@ function docsPage() {
   return pageShell("\u63A5\u53E3\u8BF4\u660E", `
 <nav><a href="/download">\u4E0B\u8F7D</a><a href="/docs">\u63A5\u53E3\u8BF4\u660E</a><a href="/logout">\u9000\u51FA</a></nav>
 <h1>\u63A5\u53E3\u8BF4\u660E</h1>
-<p>\u5B8C\u6574\u8BF4\u660E\u89C1\u4ED3\u5E93\u4E2D\u7684 API.md\u3002\u57FA\u5740\uFF1A<code>https://txt.qingyi01.org</code></p>
-<pre>GET /api/download?url=\u5C0F\u8BF4\u94FE\u63A5&amp;start=1&amp;end=10
-\u8BF7\u6C42\u5934\uFF1AX-API-Key: &lt;API_KEY&gt;
-\u6216 Authorization: Bearer &lt;API_KEY&gt;
-\u6216\u67E5\u8BE2\u53C2\u6570 api_key</pre>
-<p>start / end \u53EF\u7701\u7565\u3002\u7701\u7565\u65F6\u4ECE\u7B2C 1 \u7AE0\u4E0B\u8F7D\u5230\u6700\u540E\u4E00\u7AE0\u3002\u6210\u529F\u65F6\u8FD4\u56DE TXT \u9644\u4EF6\u3002</p>`);
+<p>\u57FA\u5740\uFF1A<code>https://txt.qingyi01.org</code>\u3002\u6240\u6709\u9875\u9762\u548C\u63A5\u53E3\u90FD\u5FC5\u987B\u5E26 API Key\uFF0C\u5426\u5219\u65E0\u6CD5\u8BBF\u95EE\u3002</p>
+
+<h2>\u4E00\u3001\u9274\u6743</h2>
+<p>API Key \u653E\u5728\u4E0B\u9762\u4EFB\u610F\u4E00\u5904\u5373\u53EF\uFF1A</p>
+<table>
+<tr><th>\u65B9\u5F0F</th><th>\u5199\u6CD5</th><th>\u9002\u7528\u573A\u666F</th></tr>
+<tr><td>\u67E5\u8BE2\u53C2\u6570</td><td><code>?api_key=&lt;API Key&gt;</code>\uFF0C\u4E5F\u63A5\u53D7 <code>api-key</code></td><td>\u6D4F\u89C8\u5668\u76F4\u63A5\u6253\u5F00\u4E0B\u8F7D\u94FE\u63A5</td></tr>
+<tr><td>\u8BF7\u6C42\u5934</td><td><code>X-API-Key: &lt;API Key&gt;</code></td><td>\u7A0B\u5E8F\u8C03\u7528</td></tr>
+<tr><td>\u8BF7\u6C42\u5934</td><td><code>Authorization: Bearer &lt;API Key&gt;</code></td><td>\u7A0B\u5E8F\u8C03\u7528</td></tr>
+<tr><td>\u767B\u5F55 Cookie</td><td>\u5728\u9996\u9875\u8F93\u5165 API Key\uFF0C\u63D0\u4EA4 <code>POST /login</code></td><td>\u6D4F\u89C8\u5668\u4F7F\u7528\u9875\u9762\uFF0C\u767B\u5F55\u540E 7 \u5929\u5185\u6709\u6548</td></tr>
+</table>
+<p>\u4E0D\u5E26 API Key \u6216 API Key \u9519\u8BEF\u65F6\uFF1A\u7528\u6D4F\u89C8\u5668\u6253\u5F00\u9875\u9762\u53EA\u4F1A\u770B\u5230 API Key \u8F93\u5165\u9875\uFF1B\u8C03\u7528\u63A5\u53E3\u8FD4\u56DE HTTP 401\uFF0C\u5185\u5BB9\u4E3A <code>{"code":401,"message":"api key required"}</code>\u3002\u6253\u5F00 <code>/logout</code> \u4F1A\u6E05\u9664\u767B\u5F55 Cookie\u3002</p>
+
+<h2>\u4E8C\u3001\u4E0B\u8F7D\u63A5\u53E3</h2>
+<pre>GET /api/download</pre>
+<table>
+<tr><th>\u53C2\u6570</th><th>\u5FC5\u586B</th><th>\u9ED8\u8BA4\u503C</th><th>\u8BF4\u660E</th></tr>
+<tr><td><code>url</code></td><td>\u662F</td><td>\u65E0</td><td>\u5C0F\u8BF4\u94FE\u63A5\uFF0C\u4E5F\u53EF\u7528\u522B\u540D <code>book_url</code>\u3002\u4E0D\u4F20\u6216\u4E3A\u7A7A\u65F6\u8FD4\u56DE 400 <code>url required</code>\u3002<br>
+\u652F\u6301\u7684\u94FE\u63A5\uFF1A<br>
+\u756A\u8304\uFF1A<code>https://fanqienovel.com/page/&lt;\u4E66\u7C4DID&gt;</code>\uFF0C\u4EE5\u53CA <code>changdunovel.com</code>\u3001<code>fqnovel.com</code> \u7684\u5206\u4EAB\u94FE\u63A5\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u586B\u756A\u8304\u7684\u6570\u5B57\u4E66\u7C4D ID\u3002<br>
+\u4E03\u732B\uFF1A<code>https://www.qimao.com/shuku/&lt;\u4E66\u7C4DID&gt;</code>\u3002</td></tr>
+<tr><td><code>start</code></td><td>\u5426</td><td>1</td><td>\u8D77\u59CB\u7AE0\uFF0C\u4ECE 1 \u5F00\u59CB\u8BA1\u6570\uFF0C\u5305\u542B\u8BE5\u7AE0\u3002\u4E0D\u4F20\u6216\u7559\u7A7A\u65F6\u4ECE\u7B2C 1 \u7AE0\u5F00\u59CB\uFF1B\u4F20\u4E86\u5C31\u4ECE\u6307\u5B9A\u7AE0\u8282\u5F00\u59CB\u3002\u5FC5\u987B\u662F\u5927\u4E8E\u7B49\u4E8E 1 \u7684\u6574\u6570\uFF0C\u5426\u5219\u8FD4\u56DE 400 <code>invalid start</code>\u3002</td></tr>
+<tr><td><code>end</code></td><td>\u5426</td><td>\u6700\u540E\u4E00\u7AE0</td><td>\u7ED3\u675F\u7AE0\uFF0C\u4ECE 1 \u5F00\u59CB\u8BA1\u6570\uFF0C\u5305\u542B\u8BE5\u7AE0\u3002\u4E0D\u4F20\u6216\u7559\u7A7A\u65F6\u4E00\u76F4\u4E0B\u8F7D\u5230\u6700\u540E\u4E00\u7AE0\uFF1B\u4F20\u4E86\u5C31\u4E0B\u8F7D\u5230\u6307\u5B9A\u7AE0\u8282\u4E3A\u6B62\u3002\u5FC5\u987B\u662F\u5927\u4E8E\u7B49\u4E8E 1 \u7684\u6574\u6570\uFF0C\u5426\u5219\u8FD4\u56DE 400 <code>invalid end</code>\u3002</td></tr>
+<tr><td><code>api_key</code></td><td>\u662F</td><td>\u65E0</td><td>API Key\u3002\u4E5F\u53EF\u4EE5\u6539\u7528\u4E0A\u9762\u7684\u8BF7\u6C42\u5934\u6216\u767B\u5F55 Cookie \u4F20\u9012\u3002</td></tr>
+</table>
+
+<h2>\u4E09\u3001start \u548C end \u7684\u7EC4\u5408</h2>
+<table>
+<tr><th>start</th><th>end</th><th>\u4E0B\u8F7D\u8303\u56F4</th></tr>
+<tr><td>\u4E0D\u4F20</td><td>\u4E0D\u4F20</td><td>\u5168\u4E66\uFF0C\u4ECE\u7B2C 1 \u7AE0\u5230\u6700\u540E\u4E00\u7AE0</td></tr>
+<tr><td>\u4E0D\u4F20</td><td>\u4F20\uFF0C\u4F8B\u5982 <code>end=10</code></td><td>\u7B2C 1 \u7AE0\u5230\u7B2C 10 \u7AE0</td></tr>
+<tr><td>\u4F20\uFF0C\u4F8B\u5982 <code>start=5</code></td><td>\u4E0D\u4F20</td><td>\u7B2C 5 \u7AE0\u5230\u6700\u540E\u4E00\u7AE0</td></tr>
+<tr><td>\u4F20\uFF0C\u4F8B\u5982 <code>start=5</code></td><td>\u4F20\uFF0C\u4F8B\u5982 <code>end=10</code></td><td>\u7B2C 5 \u7AE0\u5230\u7B2C 10 \u7AE0\uFF0C\u4E24\u7AE0\u90FD\u5305\u542B</td></tr>
+<tr><td>\u4F20\uFF0C\u4F8B\u5982 <code>start=3</code></td><td>\u4F20\u76F8\u540C\u503C <code>end=3</code></td><td>\u53EA\u4E0B\u8F7D\u7B2C 3 \u7AE0</td></tr>
+</table>
+<p>\u7AE0\u8282\u5E8F\u53F7\u6309\u76EE\u5F55\u987A\u5E8F\u4ECE 1 \u5F00\u59CB\u3002<code>end</code> \u5C0F\u4E8E <code>start</code> \u65F6\u8FD4\u56DE 400\uFF1B<code>start</code> \u6216 <code>end</code> \u5927\u4E8E\u603B\u7AE0\u6570\u65F6\u8FD4\u56DE 416\uFF0C\u5E76\u5728\u8FD4\u56DE\u5185\u5BB9\u91CC\u7ED9\u51FA <code>total</code>\uFF08\u603B\u7AE0\u6570\uFF09\u3002</p>
+
+<h2>\u56DB\u3001\u8FD4\u56DE\u7ED3\u679C</h2>
+<p>\u6210\u529F\u65F6\u8FD4\u56DE HTTP 200\uFF0C\u7C7B\u578B\u4E3A <code>text/plain; charset=utf-8</code>\uFF0C\u4EE5 TXT \u9644\u4EF6\u4E0B\u8F7D\uFF0C\u6587\u4EF6\u540D\u683C\u5F0F\u4E3A <code>\u4E66\u540D \u4F5C\u8005 [\u4E66\u7C4DID].txt</code>\u3002\u6587\u4EF6\u5F00\u5934\u662F\u6807\u9898\u548C\u4F5C\u8005\uFF0C\u4E4B\u540E\u4F9D\u6B21\u662F\u5404\u7AE0\u7684\u7AE0\u8282\u6807\u9898\u548C\u6B63\u6587\u3002</p>
+<p>\u5982\u679C\u67D0\u4E00\u7AE0\u62FF\u4E0D\u5230\u5B8C\u6574\u6B63\u6587\uFF0C\u6574\u4E2A\u8BF7\u6C42\u4F1A\u5931\u8D25\u5E76\u8FD4\u56DE 502\uFF0C\u4E0D\u4F1A\u628A\u8BD5\u8BFB\u7247\u6BB5\u5F53\u4F5C\u6210\u529F\u7ED3\u679C\u8FD4\u56DE\u3002</p>
+
+<h2>\u4E94\u3001\u793A\u4F8B</h2>
+<pre># \u4E0B\u8F7D\u5168\u4E66\uFF08start\u3001end \u90FD\u4E0D\u4F20\uFF09
+curl -L -o book.txt -H "X-API-Key: &lt;API Key&gt;"   "https://txt.qingyi01.org/api/download?url=https://fanqienovel.com/page/7620320781121096728"
+
+# \u53EA\u4E0B\u8F7D\u7B2C 62 \u7AE0
+curl -L -o ch62.txt -H "X-API-Key: &lt;API Key&gt;"   "https://txt.qingyi01.org/api/download?url=https://fanqienovel.com/page/7620320781121096728&amp;start=62&amp;end=62"
+
+# \u4ECE\u7B2C 60 \u7AE0\u4E0B\u8F7D\u5230\u6700\u540E\u4E00\u7AE0\uFF08\u4E0D\u4F20 end\uFF09
+curl -L -o tail.txt -H "X-API-Key: &lt;API Key&gt;"   "https://txt.qingyi01.org/api/download?url=https://fanqienovel.com/page/7620320781121096728&amp;start=60"
+
+# \u4E0B\u8F7D\u7B2C 1 \u7AE0\u5230\u7B2C 10 \u7AE0\uFF08\u4E0D\u4F20 start\uFF09\uFF0CAPI Key \u653E\u5728\u67E5\u8BE2\u53C2\u6570\u91CC
+curl -L -o head.txt   "https://txt.qingyi01.org/api/download?api_key=&lt;API Key&gt;&amp;url=https://fanqienovel.com/page/7620320781121096728&amp;end=10"
+
+# \u4E03\u732B\uFF1A\u4E0B\u8F7D\u7B2C 700 \u7AE0\u5230\u7B2C 712 \u7AE0
+curl -L -o range.txt -H "Authorization: Bearer &lt;API Key&gt;"   "https://txt.qingyi01.org/api/download?book_url=https://www.qimao.com/shuku/1784901&amp;start=700&amp;end=712"</pre>
+
+<h2>\u516D\u3001\u9519\u8BEF\u7801</h2>
+<table>
+<tr><th>HTTP</th><th>\u8FD4\u56DE\u5185\u5BB9</th><th>\u542B\u4E49</th></tr>
+<tr><td>400</td><td><code>url required</code></td><td>\u6CA1\u6709\u4F20 <code>url</code></td></tr>
+<tr><td>400</td><td><code>unsupported url</code></td><td>\u94FE\u63A5\u4E0D\u662F\u652F\u6301\u7684\u756A\u8304\u6216\u4E03\u732B\u94FE\u63A5</td></tr>
+<tr><td>400</td><td><code>invalid start</code> / <code>invalid end</code></td><td><code>start</code> \u6216 <code>end</code> \u4E0D\u662F\u5927\u4E8E\u7B49\u4E8E 1 \u7684\u6574\u6570</td></tr>
+<tr><td>400</td><td><code>end must be greater than or equal to start</code></td><td><code>end</code> \u5C0F\u4E8E <code>start</code></td></tr>
+<tr><td>401</td><td><code>api key required</code></td><td>\u6CA1\u6709\u63D0\u4F9B API Key\uFF0C\u6216 API Key \u9519\u8BEF</td></tr>
+<tr><td>404</td><td>\u4E66\u7C4D\u4E0D\u5B58\u5728</td><td>\u627E\u4E0D\u5230\u8FD9\u672C\u4E66</td></tr>
+<tr><td>416</td><td><code>range beyond last chapter</code>\uFF0C\u9644\u5E26 <code>total</code></td><td><code>start</code> \u6216 <code>end</code> \u8D85\u8FC7\u6700\u540E\u4E00\u7AE0</td></tr>
+<tr><td>502</td><td>\u4E0A\u6E38\u5931\u8D25\u8BF4\u660E</td><td>\u83B7\u53D6\u76EE\u5F55\u3001\u6B63\u6587\u6216\u89E3\u5BC6\u5931\u8D25\uFF0C\u6216\u67D0\u4E00\u7AE0\u62FF\u4E0D\u5230\u5B8C\u6574\u6B63\u6587</td></tr>
+</table>
+
+<h2>\u4E03\u3001\u9875\u9762</h2>
+<p>\u767B\u5F55\u540E\u53EF\u4EE5\u6253\u5F00\uFF1A</p>
+<ul>
+<li><code>/download</code>\uFF1A\u586B\u5199\u5C0F\u8BF4\u94FE\u63A5\u548C\u53EF\u9009\u7684\u8D77\u59CB\u7AE0\u3001\u7ED3\u675F\u7AE0\uFF0C\u4E0B\u8F7D TXT\u3002\u8D77\u59CB\u7AE0\u7559\u7A7A\u65F6\u4E3A 1\uFF0C\u7ED3\u675F\u7AE0\u7559\u7A7A\u65F6\u4E3A\u6700\u540E\u4E00\u7AE0\u3002</li>
+<li><code>/docs</code>\uFF1A\u672C\u9875\u3002</li>
+</ul>`);
 }
 function parseBound(raw, name) {
   if (raw == null || String(raw).trim() === "") return { ok: true, value: null };
