@@ -93,6 +93,10 @@ input{width:100%;padding:8px;box-sizing:border-box}
 button{margin-top:16px;padding:8px 16px}
 nav a{margin-right:12px}
 pre{white-space:pre-wrap;background:#f6f6f6;padding:12px}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px}
+th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f6f6f6}
+h2{margin-top:28px;font-size:1.2em}
 .err{color:#a00}
 </style></head><body>${body}</body></html>`;
 }
@@ -128,12 +132,87 @@ function docsPage() {
   return pageShell('接口说明', `
 <nav><a href="/download">下载</a><a href="/docs">接口说明</a><a href="/logout">退出</a></nav>
 <h1>接口说明</h1>
-<p>完整说明见仓库中的 API.md。基址：<code>https://txt.qingyi01.org</code></p>
-<pre>GET /api/download?url=小说链接&amp;start=1&amp;end=10
-请求头：X-API-Key: &lt;API_KEY&gt;
-或 Authorization: Bearer &lt;API_KEY&gt;
-或查询参数 api_key</pre>
-<p>start / end 可省略。省略时从第 1 章下载到最后一章。成功时返回 TXT 附件。</p>`);
+<p>基址：<code>https://txt.qingyi01.org</code>。所有页面和接口都必须带 API Key，否则无法访问。</p>
+
+<h2>一、鉴权</h2>
+<p>API Key 放在下面任意一处即可：</p>
+<table>
+<tr><th>方式</th><th>写法</th><th>适用场景</th></tr>
+<tr><td>查询参数</td><td><code>?api_key=&lt;API Key&gt;</code>，也接受 <code>api-key</code></td><td>浏览器直接打开下载链接</td></tr>
+<tr><td>请求头</td><td><code>X-API-Key: &lt;API Key&gt;</code></td><td>程序调用</td></tr>
+<tr><td>请求头</td><td><code>Authorization: Bearer &lt;API Key&gt;</code></td><td>程序调用</td></tr>
+<tr><td>登录 Cookie</td><td>在首页输入 API Key，提交 <code>POST /login</code></td><td>浏览器使用页面，登录后 7 天内有效</td></tr>
+</table>
+<p>不带 API Key 或 API Key 错误时：用浏览器打开页面只会看到 API Key 输入页；调用接口返回 HTTP 401，内容为 <code>{"code":401,"message":"api key required"}</code>。打开 <code>/logout</code> 会清除登录 Cookie。</p>
+
+<h2>二、下载接口</h2>
+<pre>GET /api/download</pre>
+<table>
+<tr><th>参数</th><th>必填</th><th>默认值</th><th>说明</th></tr>
+<tr><td><code>url</code></td><td>是</td><td>无</td><td>小说链接，也可用别名 <code>book_url</code>。不传或为空时返回 400 <code>url required</code>。<br>
+支持的链接：<br>
+番茄：<code>https://fanqienovel.com/page/&lt;书籍ID&gt;</code>，以及 <code>changdunovel.com</code>、<code>fqnovel.com</code> 的分享链接，也可以直接填番茄的数字书籍 ID。<br>
+七猫：<code>https://www.qimao.com/shuku/&lt;书籍ID&gt;</code>。</td></tr>
+<tr><td><code>start</code></td><td>否</td><td>1</td><td>起始章，从 1 开始计数，包含该章。不传或留空时从第 1 章开始；传了就从指定章节开始。必须是大于等于 1 的整数，否则返回 400 <code>invalid start</code>。</td></tr>
+<tr><td><code>end</code></td><td>否</td><td>最后一章</td><td>结束章，从 1 开始计数，包含该章。不传或留空时一直下载到最后一章；传了就下载到指定章节为止。必须是大于等于 1 的整数，否则返回 400 <code>invalid end</code>。</td></tr>
+<tr><td><code>api_key</code></td><td>是</td><td>无</td><td>API Key。也可以改用上面的请求头或登录 Cookie 传递。</td></tr>
+</table>
+
+<h2>三、start 和 end 的组合</h2>
+<table>
+<tr><th>start</th><th>end</th><th>下载范围</th></tr>
+<tr><td>不传</td><td>不传</td><td>全书，从第 1 章到最后一章</td></tr>
+<tr><td>不传</td><td>传，例如 <code>end=10</code></td><td>第 1 章到第 10 章</td></tr>
+<tr><td>传，例如 <code>start=5</code></td><td>不传</td><td>第 5 章到最后一章</td></tr>
+<tr><td>传，例如 <code>start=5</code></td><td>传，例如 <code>end=10</code></td><td>第 5 章到第 10 章，两章都包含</td></tr>
+<tr><td>传，例如 <code>start=3</code></td><td>传相同值 <code>end=3</code></td><td>只下载第 3 章</td></tr>
+</table>
+<p>章节序号按目录顺序从 1 开始。<code>end</code> 小于 <code>start</code> 时返回 400；<code>start</code> 或 <code>end</code> 大于总章数时返回 416，并在返回内容里给出 <code>total</code>（总章数）。</p>
+
+<h2>四、返回结果</h2>
+<p>成功时返回 HTTP 200，类型为 <code>text/plain; charset=utf-8</code>，以 TXT 附件下载，文件名格式为 <code>书名 作者 [书籍ID].txt</code>。文件开头是标题和作者，之后依次是各章的章节标题和正文。</p>
+<p>如果某一章拿不到完整正文，整个请求会失败并返回 502，不会把试读片段当作成功结果返回。</p>
+
+<h2>五、示例</h2>
+<pre># 下载全书（start、end 都不传）
+curl -L -o book.txt -H "X-API-Key: &lt;API Key&gt;" \
+  "https://txt.qingyi01.org/api/download?url=https://fanqienovel.com/page/7620320781121096728"
+
+# 只下载第 62 章
+curl -L -o ch62.txt -H "X-API-Key: &lt;API Key&gt;" \
+  "https://txt.qingyi01.org/api/download?url=https://fanqienovel.com/page/7620320781121096728&amp;start=62&amp;end=62"
+
+# 从第 60 章下载到最后一章（不传 end）
+curl -L -o tail.txt -H "X-API-Key: &lt;API Key&gt;" \
+  "https://txt.qingyi01.org/api/download?url=https://fanqienovel.com/page/7620320781121096728&amp;start=60"
+
+# 下载第 1 章到第 10 章（不传 start），API Key 放在查询参数里
+curl -L -o head.txt \
+  "https://txt.qingyi01.org/api/download?api_key=&lt;API Key&gt;&amp;url=https://fanqienovel.com/page/7620320781121096728&amp;end=10"
+
+# 七猫：下载第 700 章到第 712 章
+curl -L -o range.txt -H "Authorization: Bearer &lt;API Key&gt;" \
+  "https://txt.qingyi01.org/api/download?book_url=https://www.qimao.com/shuku/1784901&amp;start=700&amp;end=712"</pre>
+
+<h2>六、错误码</h2>
+<table>
+<tr><th>HTTP</th><th>返回内容</th><th>含义</th></tr>
+<tr><td>400</td><td><code>url required</code></td><td>没有传 <code>url</code></td></tr>
+<tr><td>400</td><td><code>unsupported url</code></td><td>链接不是支持的番茄或七猫链接</td></tr>
+<tr><td>400</td><td><code>invalid start</code> / <code>invalid end</code></td><td><code>start</code> 或 <code>end</code> 不是大于等于 1 的整数</td></tr>
+<tr><td>400</td><td><code>end must be greater than or equal to start</code></td><td><code>end</code> 小于 <code>start</code></td></tr>
+<tr><td>401</td><td><code>api key required</code></td><td>没有提供 API Key，或 API Key 错误</td></tr>
+<tr><td>404</td><td>书籍不存在</td><td>找不到这本书</td></tr>
+<tr><td>416</td><td><code>range beyond last chapter</code>，附带 <code>total</code></td><td><code>start</code> 或 <code>end</code> 超过最后一章</td></tr>
+<tr><td>502</td><td>上游失败说明</td><td>获取目录、正文或解密失败，或某一章拿不到完整正文</td></tr>
+</table>
+
+<h2>七、页面</h2>
+<p>登录后可以打开：</p>
+<ul>
+<li><code>/download</code>：填写小说链接和可选的起始章、结束章，下载 TXT。起始章留空时为 1，结束章留空时为最后一章。</li>
+<li><code>/docs</code>：本页。</li>
+</ul>`);
 }
 
 function parseBound(raw, name) {
