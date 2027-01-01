@@ -1267,22 +1267,6 @@ function decryptChapter(contentB64, key, compressStatus) {
   }
   return plain.toString("utf8");
 }
-function findContentNode(obj) {
-  if (!obj || typeof obj !== "object") return null;
-  if (typeof obj.content === "string" && obj.content) return obj;
-  if (Array.isArray(obj)) {
-    for (const v of obj) {
-      const got = findContentNode(v);
-      if (got) return got;
-    }
-    return null;
-  }
-  for (const v of Object.values(obj)) {
-    const got = findContentNode(v);
-    if (got) return got;
-  }
-  return null;
-}
 function parseFanqieInput(raw) {
   const s = String(raw || "").trim();
   if (!s) return null;
@@ -1389,7 +1373,12 @@ async function fanqieBook(bookId) {
 function chapterNode(data, id) {
   if (!data || typeof data !== "object") return null;
   if (data[id] && typeof data[id] === "object") return data[id];
-  return findContentNode(data);
+  return null;
+}
+function titleMatches(node, chapter) {
+  if (!node || typeof node.title !== "string" || !node.title.trim()) return true;
+  const norm = (s) => String(s || "").replace(/\s+/g, "");
+  return norm(node.title) === norm(chapter.title);
 }
 async function fetchBatch(session, bookId, ids) {
   const extra = [
@@ -1424,6 +1413,41 @@ async function fetchOne(session, bookId, id) {
     return null;
   }
 }
+function isTruncatedPreview(node, xhtml) {
+  if (!node) return false;
+  const total = Number(node.paragraphs_num);
+  if (!Number.isFinite(total) || total <= 0) return false;
+  const free = Number(node.free_para_nums);
+  if (node.free_para_nums !== void 0 && Number.isFinite(free) && free < total) return true;
+  const got = (String(xhtml || "").match(/<p\b/gi) || []).length;
+  return got > 0 && got < total;
+}
+async function fetchStoryPost(session, postId) {
+  const { status, buf } = await signedSend(CONTENT_HOST, "/reading/ugc/postdata/detail/v", session.device, [["post_id", String(postId)]], null);
+  if (status !== 200 || !buf.length) return null;
+  let json2;
+  try {
+    json2 = JSON.parse(buf.toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (json2.code && json2.code !== 0) return null;
+  const data = json2.data || {};
+  let html2 = "";
+  if (typeof data.content === "string") {
+    try {
+      const inner = JSON.parse(data.content);
+      html2 = inner && inner.skeleton && inner.skeleton.data || "";
+    } catch {
+      html2 = data.content;
+    }
+  }
+  if (!html2 && Array.isArray(data.text_exts)) {
+    html2 = data.text_exts.map((x) => `<p>${String(x && x.text || "")}</p>`).join("");
+  }
+  const text = markupToText(html2);
+  return text || null;
+}
 async function fanqieChapters(bookId, chapters) {
   const out = [];
   let session = await ensureSession(false);
@@ -1442,10 +1466,15 @@ async function fanqieChapters(bookId, chapters) {
     if (!got) got = {};
     for (const ch of slice) {
       let node = chapterNode(got, ch.id);
-      if (!node || !node.content || node.content === "Invalid") {
-        for (let attempt = 0; attempt < 3 && (!node || !node.content || node.content === "Invalid"); attempt++) {
+      if (node && !titleMatches(node, ch)) node = null;
+      const usable = (n) => n && n.content && n.content !== "Invalid" && titleMatches(n, ch);
+      if (!usable(node)) {
+        node = null;
+        for (let attempt = 0; attempt < 3 && !usable(node); attempt++) {
           if (attempt > 0) session = await ensureSession(true);
-          node = await fetchOne(session, bookId, ch.id);
+          const one = await fetchOne(session, bookId, ch.id);
+          node = one && one.content ? one : chapterNode(one, ch.id);
+          if (node && !titleMatches(node, ch)) node = null;
         }
       }
       const content = node && node.content;
@@ -1458,9 +1487,28 @@ async function fanqieChapters(bookId, chapters) {
       } catch (err) {
         throw new FanqieError(`\u7AE0\u8282\u89E3\u5BC6\u5931\u8D25\uFF1A${ch.title}`);
       }
-      const text = markupToText(xhtml);
+      let text = markupToText(xhtml);
       if (!text || text.length < 20) {
         throw new FanqieError(`\u7AE0\u8282\u6B63\u6587\u4E0D\u5B8C\u6574\uFF1A${ch.title}`);
+      }
+      if (isTruncatedPreview(node, xhtml)) {
+        const postId = node.novel_data && node.novel_data.relative_post_id;
+        let full = null;
+        if (postId && String(postId) !== "0") {
+          for (let attempt = 0; attempt < 2 && !full; attempt++) {
+            try {
+              full = await fetchStoryPost(session, postId);
+            } catch {
+              full = null;
+            }
+          }
+        }
+        const head = text.replace(/\s+/g, "").slice(0, 20);
+        if (full && full.replace(/\s+/g, "").length > text.replace(/\s+/g, "").length && (!head || full.replace(/\s+/g, "").includes(head.slice(0, 10)))) {
+          text = full;
+        } else {
+          throw new FanqieError(`\u7AE0\u8282\u53EA\u8FD4\u56DE\u4E86\u8BD5\u8BFB\u7247\u6BB5\uFF1A${ch.title}`);
+        }
       }
       if (ch.locked && text.length < 400) {
         throw new FanqieError(`\u9501\u5B9A\u7AE0\u8282\u4ECD\u662F\u8BD5\u8BFB\u7247\u6BB5\uFF1A${ch.title}`);

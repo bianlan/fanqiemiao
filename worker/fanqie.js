@@ -419,10 +419,19 @@ export async function fanqieBook(bookId) {
   return { platform: 'fanqie', bookId, title, author, chapters };
 }
 
+// Only the entry keyed by this chapter's own id is accepted. The batch endpoint
+// sometimes returns just a subset of the requested ids; falling back to "any
+// content node" would silently copy another chapter's text under this title.
 function chapterNode(data, id) {
   if (!data || typeof data !== 'object') return null;
   if (data[id] && typeof data[id] === 'object') return data[id];
-  return findContentNode(data);
+  return null;
+}
+
+function titleMatches(node, chapter) {
+  if (!node || typeof node.title !== 'string' || !node.title.trim()) return true;
+  const norm = (s) => String(s || '').replace(/\s+/g, '');
+  return norm(node.title) === norm(chapter.title);
 }
 
 async function fetchBatch(session, bookId, ids) {
@@ -460,6 +469,47 @@ async function fetchOne(session, bookId, id) {
   }
 }
 
+// Short stories (番茄短篇, genre 8) come back from the chapter endpoint as a
+// free preview only: free_para_nums < paragraphs_num. The full text is served
+// anonymously by the story post endpoint, keyed by novel_data.relative_post_id.
+function isTruncatedPreview(node, xhtml) {
+  if (!node) return false;
+  const total = Number(node.paragraphs_num);
+  if (!Number.isFinite(total) || total <= 0) return false;
+  const free = Number(node.free_para_nums);
+  if (node.free_para_nums !== undefined && Number.isFinite(free) && free < total) return true;
+  // batch_full omits free_para_nums; compare the paragraphs actually returned.
+  const got = (String(xhtml || '').match(/<p\b/gi) || []).length;
+  return got > 0 && got < total;
+}
+
+async function fetchStoryPost(session, postId) {
+  const { status, buf } = await signedSend(CONTENT_HOST, '/reading/ugc/postdata/detail/v', session.device, [['post_id', String(postId)]], null);
+  if (status !== 200 || !buf.length) return null;
+  let json;
+  try {
+    json = JSON.parse(buf.toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (json.code && json.code !== 0) return null;
+  const data = json.data || {};
+  let html = '';
+  if (typeof data.content === 'string') {
+    try {
+      const inner = JSON.parse(data.content);
+      html = (inner && inner.skeleton && inner.skeleton.data) || '';
+    } catch {
+      html = data.content;
+    }
+  }
+  if (!html && Array.isArray(data.text_exts)) {
+    html = data.text_exts.map((x) => `<p>${String((x && x.text) || '')}</p>`).join('');
+  }
+  const text = markupToText(html);
+  return text || null;
+}
+
 export async function fanqieChapters(bookId, chapters) {
   const out = [];
   let session = await ensureSession(false);
@@ -478,10 +528,16 @@ export async function fanqieChapters(bookId, chapters) {
     if (!got) got = {};
     for (const ch of slice) {
       let node = chapterNode(got, ch.id);
-      if (!node || !node.content || node.content === 'Invalid') {
-        for (let attempt = 0; attempt < 3 && (!node || !node.content || node.content === 'Invalid'); attempt++) {
+      if (node && !titleMatches(node, ch)) node = null;
+      const usable = (n) => n && n.content && n.content !== 'Invalid' && titleMatches(n, ch);
+      if (!usable(node)) {
+        node = null;
+        for (let attempt = 0; attempt < 3 && !usable(node); attempt++) {
           if (attempt > 0) session = await ensureSession(true);
-          node = await fetchOne(session, bookId, ch.id);
+          const one = await fetchOne(session, bookId, ch.id);
+          // Single fetch returns the chapter node itself; tolerate an id-keyed wrapper too.
+          node = one && one.content ? one : chapterNode(one, ch.id);
+          if (node && !titleMatches(node, ch)) node = null;
         }
       }
       const content = node && node.content;
@@ -494,9 +550,29 @@ export async function fanqieChapters(bookId, chapters) {
       } catch (err) {
         throw new FanqieError(`章节解密失败：${ch.title}`);
       }
-      const text = markupToText(xhtml);
+      let text = markupToText(xhtml);
       if (!text || text.length < 20) {
         throw new FanqieError(`章节正文不完整：${ch.title}`);
+      }
+      if (isTruncatedPreview(node, xhtml)) {
+        const postId = node.novel_data && node.novel_data.relative_post_id;
+        let full = null;
+        if (postId && String(postId) !== '0') {
+          for (let attempt = 0; attempt < 2 && !full; attempt++) {
+            try {
+              full = await fetchStoryPost(session, postId);
+            } catch {
+              full = null;
+            }
+          }
+        }
+        // The post must extend the preview; otherwise treat it as unavailable.
+        const head = text.replace(/\s+/g, '').slice(0, 20);
+        if (full && full.replace(/\s+/g, '').length > text.replace(/\s+/g, '').length && (!head || full.replace(/\s+/g, '').includes(head.slice(0, 10)))) {
+          text = full;
+        } else {
+          throw new FanqieError(`章节只返回了试读片段：${ch.title}`);
+        }
       }
       // Locked web pages only expose a short preview. A locked chapter must come back as full text.
       if (ch.locked && text.length < 400) {
