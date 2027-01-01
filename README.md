@@ -11,6 +11,25 @@
 > ⚠️ **使用须知**：本项目仅用于技术学习与个人本地备份，**坚定支持小说正版**；
 > **严禁任何形式的二次分发，严禁用于盈利或收费**。详见 [使用声明](#-使用声明请务必阅读并遵守)。
 
+## Cloudflare Workers
+
+下载接口与鉴权页面可以部署为 Worker `fanqiemiao`。Rust 内核不能在 Workers 上运行，番茄全文改为复现内核使用的匿名 App 接口（设备注册、密钥协商、批量正文、本地解密）。七猫仍使用原来的签名、AES 解密和 ZIP 解包。
+
+- 构建单文件：`npm install && npm run build`，产物是 `dist-worker/worker.js`
+- 配置密钥：`wrangler secret put API_KEY`。未设置时拒绝全部访问
+- 接口说明：[API.md](API.md)
+- 不需要 KV 或 Durable Object
+- 自定义域 `txt.qingyi01.org` 指向该 Worker
+
+本地验证：
+
+```bash
+npm run build
+npx wrangler dev --local
+```
+
+`.dev.vars` 里写入 `API_KEY`。未带密钥时只能看到登录页。
+
 ---
 
 ## ✨ 项目特性
