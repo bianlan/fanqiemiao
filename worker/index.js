@@ -207,7 +207,39 @@ curl -L -o range.txt -H "Authorization: Bearer &lt;API Key&gt;" \
 <tr><td>502</td><td>上游失败说明</td><td>获取目录、正文或解密失败，或某一章拿不到完整正文</td></tr>
 </table>
 
-<h2>七、页面</h2>
+<h2>七、章节总数接口</h2>
+<pre>GET /api/chapters</pre>
+<p>返回该链接小说的章节总数。也可以用路径 <code>/api/chapter-count</code>，两者完全相同。</p>
+<table>
+<tr><th>参数</th><th>必填</th><th>默认值</th><th>说明</th></tr>
+<tr><td><code>url</code></td><td>是</td><td>无</td><td>小说链接，也可用别名 <code>book_url</code>。支持的链接与下载接口相同。不传或为空时返回 400 <code>url required</code>。</td></tr>
+<tr><td><code>api_key</code></td><td>是</td><td>无</td><td>API Key。也可以改用请求头或登录 Cookie 传递。</td></tr>
+</table>
+<p>计数标准和下载接口一致：两个接口读取同一份目录，按同样的顺序编号，章节序号从 1 开始。因此这里返回的 <code>total</code>，就是下载接口里 <code>start</code> 和 <code>end</code> 能取到的最大章节号。下载接口在章节超出范围时返回的 416 里附带的 <code>total</code>，也是同一个数。</p>
+<p>成功时返回 HTTP 200，类型为 <code>application/json</code>：</p>
+<pre>{
+  "code": 0,
+  "platform": "fanqie",
+  "book_id": "7620320781121096728",
+  "title": "转生红龙的我能力没有上限！",
+  "author": "白发的精灵",
+  "total": 66
+}</pre>
+<table>
+<tr><th>字段</th><th>说明</th></tr>
+<tr><td><code>code</code></td><td>成功时为 0</td></tr>
+<tr><td><code>platform</code></td><td>书源：<code>fanqie</code> 为番茄，<code>qimao</code> 为七猫</td></tr>
+<tr><td><code>book_id</code></td><td>书籍 ID</td></tr>
+<tr><td><code>title</code></td><td>书名</td></tr>
+<tr><td><code>author</code></td><td>作者</td></tr>
+<tr><td><code>total</code></td><td>章节总数</td></tr>
+</table>
+<pre># 查询章节总数
+curl -H "X-API-Key: &lt;API Key&gt;" \
+  "https://txt.qingyi01.org/api/chapters?url=https://fanqienovel.com/page/7620320781121096728"</pre>
+<p>错误码与下载接口相同：401 表示没有提供 API Key 或 API Key 错误；400 表示没有传 <code>url</code> 或链接不支持；404 表示找不到这本书；502 表示获取目录失败。</p>
+
+<h2>八、页面</h2>
 <p>登录后可以打开：</p>
 <ul>
 <li><code>/download</code>：填写小说链接和可选的起始章、结束章，下载 TXT。起始章留空时为 1，结束章留空时为最后一章。</li>
@@ -303,6 +335,29 @@ async function handleDownload(url) {
   });
 }
 
+// Chapter count uses the same catalog and ordering as /api/download:
+// resolveBook() builds book.chapters, and download treats chapters.length as total.
+async function handleChapterCount(url) {
+  const rawUrl = url.searchParams.get('url') || url.searchParams.get('book_url') || '';
+  if (!rawUrl.trim()) return json(400, { code: 400, message: 'url required' });
+  let book;
+  try {
+    book = await resolveBook(rawUrl);
+  } catch (err) {
+    const status = err.status || (err instanceof FanqieError || err instanceof QimaoError ? err.status : 502);
+    const code = status === 404 ? 404 : status === 400 ? 400 : 502;
+    return json(code, { code, message: err.message || 'upstream failure' });
+  }
+  return json(200, {
+    code: 0,
+    platform: book.platform,
+    book_id: String(book.bookId),
+    title: book.title,
+    author: book.author,
+    total: book.chapters.length,
+  });
+}
+
 async function readLoginKey(request) {
   const type = request.headers.get('Content-Type') || '';
   const text = await request.text();
@@ -357,6 +412,7 @@ export default {
       if (request.method === 'GET' && (path === '/' || path === '/download')) return html(200, downloadPage());
       if (request.method === 'GET' && path === '/docs') return html(200, docsPage());
       if (request.method === 'GET' && path === '/api/download') return await handleDownload(url);
+      if (request.method === 'GET' && (path === '/api/chapters' || path === '/api/chapter-count')) return await handleChapterCount(url);
       return json(404, { code: 404, message: 'not found' });
     } catch (err) {
       console.error(JSON.stringify({ message: 'request failed', error: err && err.message ? err.message : String(err) }));

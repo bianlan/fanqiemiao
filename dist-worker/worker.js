@@ -1958,7 +1958,38 @@ curl -L -o range.txt -H "Authorization: Bearer &lt;API Key&gt;"   "https://txt.q
 <tr><td>502</td><td>\u4E0A\u6E38\u5931\u8D25\u8BF4\u660E</td><td>\u83B7\u53D6\u76EE\u5F55\u3001\u6B63\u6587\u6216\u89E3\u5BC6\u5931\u8D25\uFF0C\u6216\u67D0\u4E00\u7AE0\u62FF\u4E0D\u5230\u5B8C\u6574\u6B63\u6587</td></tr>
 </table>
 
-<h2>\u4E03\u3001\u9875\u9762</h2>
+<h2>\u4E03\u3001\u7AE0\u8282\u603B\u6570\u63A5\u53E3</h2>
+<pre>GET /api/chapters</pre>
+<p>\u8FD4\u56DE\u8BE5\u94FE\u63A5\u5C0F\u8BF4\u7684\u7AE0\u8282\u603B\u6570\u3002\u4E5F\u53EF\u4EE5\u7528\u8DEF\u5F84 <code>/api/chapter-count</code>\uFF0C\u4E24\u8005\u5B8C\u5168\u76F8\u540C\u3002</p>
+<table>
+<tr><th>\u53C2\u6570</th><th>\u5FC5\u586B</th><th>\u9ED8\u8BA4\u503C</th><th>\u8BF4\u660E</th></tr>
+<tr><td><code>url</code></td><td>\u662F</td><td>\u65E0</td><td>\u5C0F\u8BF4\u94FE\u63A5\uFF0C\u4E5F\u53EF\u7528\u522B\u540D <code>book_url</code>\u3002\u652F\u6301\u7684\u94FE\u63A5\u4E0E\u4E0B\u8F7D\u63A5\u53E3\u76F8\u540C\u3002\u4E0D\u4F20\u6216\u4E3A\u7A7A\u65F6\u8FD4\u56DE 400 <code>url required</code>\u3002</td></tr>
+<tr><td><code>api_key</code></td><td>\u662F</td><td>\u65E0</td><td>API Key\u3002\u4E5F\u53EF\u4EE5\u6539\u7528\u8BF7\u6C42\u5934\u6216\u767B\u5F55 Cookie \u4F20\u9012\u3002</td></tr>
+</table>
+<p>\u8BA1\u6570\u6807\u51C6\u548C\u4E0B\u8F7D\u63A5\u53E3\u4E00\u81F4\uFF1A\u4E24\u4E2A\u63A5\u53E3\u8BFB\u53D6\u540C\u4E00\u4EFD\u76EE\u5F55\uFF0C\u6309\u540C\u6837\u7684\u987A\u5E8F\u7F16\u53F7\uFF0C\u7AE0\u8282\u5E8F\u53F7\u4ECE 1 \u5F00\u59CB\u3002\u56E0\u6B64\u8FD9\u91CC\u8FD4\u56DE\u7684 <code>total</code>\uFF0C\u5C31\u662F\u4E0B\u8F7D\u63A5\u53E3\u91CC <code>start</code> \u548C <code>end</code> \u80FD\u53D6\u5230\u7684\u6700\u5927\u7AE0\u8282\u53F7\u3002\u4E0B\u8F7D\u63A5\u53E3\u5728\u7AE0\u8282\u8D85\u51FA\u8303\u56F4\u65F6\u8FD4\u56DE\u7684 416 \u91CC\u9644\u5E26\u7684 <code>total</code>\uFF0C\u4E5F\u662F\u540C\u4E00\u4E2A\u6570\u3002</p>
+<p>\u6210\u529F\u65F6\u8FD4\u56DE HTTP 200\uFF0C\u7C7B\u578B\u4E3A <code>application/json</code>\uFF1A</p>
+<pre>{
+  "code": 0,
+  "platform": "fanqie",
+  "book_id": "7620320781121096728",
+  "title": "\u8F6C\u751F\u7EA2\u9F99\u7684\u6211\u80FD\u529B\u6CA1\u6709\u4E0A\u9650\uFF01",
+  "author": "\u767D\u53D1\u7684\u7CBE\u7075",
+  "total": 66
+}</pre>
+<table>
+<tr><th>\u5B57\u6BB5</th><th>\u8BF4\u660E</th></tr>
+<tr><td><code>code</code></td><td>\u6210\u529F\u65F6\u4E3A 0</td></tr>
+<tr><td><code>platform</code></td><td>\u4E66\u6E90\uFF1A<code>fanqie</code> \u4E3A\u756A\u8304\uFF0C<code>qimao</code> \u4E3A\u4E03\u732B</td></tr>
+<tr><td><code>book_id</code></td><td>\u4E66\u7C4D ID</td></tr>
+<tr><td><code>title</code></td><td>\u4E66\u540D</td></tr>
+<tr><td><code>author</code></td><td>\u4F5C\u8005</td></tr>
+<tr><td><code>total</code></td><td>\u7AE0\u8282\u603B\u6570</td></tr>
+</table>
+<pre># \u67E5\u8BE2\u7AE0\u8282\u603B\u6570
+curl -H "X-API-Key: &lt;API Key&gt;"   "https://txt.qingyi01.org/api/chapters?url=https://fanqienovel.com/page/7620320781121096728"</pre>
+<p>\u9519\u8BEF\u7801\u4E0E\u4E0B\u8F7D\u63A5\u53E3\u76F8\u540C\uFF1A401 \u8868\u793A\u6CA1\u6709\u63D0\u4F9B API Key \u6216 API Key \u9519\u8BEF\uFF1B400 \u8868\u793A\u6CA1\u6709\u4F20 <code>url</code> \u6216\u94FE\u63A5\u4E0D\u652F\u6301\uFF1B404 \u8868\u793A\u627E\u4E0D\u5230\u8FD9\u672C\u4E66\uFF1B502 \u8868\u793A\u83B7\u53D6\u76EE\u5F55\u5931\u8D25\u3002</p>
+
+<h2>\u516B\u3001\u9875\u9762</h2>
 <p>\u767B\u5F55\u540E\u53EF\u4EE5\u6253\u5F00\uFF1A</p>
 <ul>
 <li><code>/download</code>\uFF1A\u586B\u5199\u5C0F\u8BF4\u94FE\u63A5\u548C\u53EF\u9009\u7684\u8D77\u59CB\u7AE0\u3001\u7ED3\u675F\u7AE0\uFF0C\u4E0B\u8F7D TXT\u3002\u8D77\u59CB\u7AE0\u7559\u7A7A\u65F6\u4E3A 1\uFF0C\u7ED3\u675F\u7AE0\u7559\u7A7A\u65F6\u4E3A\u6700\u540E\u4E00\u7AE0\u3002</li>
@@ -2044,6 +2075,26 @@ async function handleDownload(url) {
     }
   });
 }
+async function handleChapterCount(url) {
+  const rawUrl = url.searchParams.get("url") || url.searchParams.get("book_url") || "";
+  if (!rawUrl.trim()) return json(400, { code: 400, message: "url required" });
+  let book;
+  try {
+    book = await resolveBook(rawUrl);
+  } catch (err) {
+    const status = err.status || (err instanceof FanqieError || err instanceof QimaoError ? err.status : 502);
+    const code = status === 404 ? 404 : status === 400 ? 400 : 502;
+    return json(code, { code, message: err.message || "upstream failure" });
+  }
+  return json(200, {
+    code: 0,
+    platform: book.platform,
+    book_id: String(book.bookId),
+    title: book.title,
+    author: book.author,
+    total: book.chapters.length
+  });
+}
 async function readLoginKey(request) {
   const type = request.headers.get("Content-Type") || "";
   const text = await request.text();
@@ -2093,6 +2144,7 @@ var index_default = {
       if (request.method === "GET" && (path === "/" || path === "/download")) return html(200, downloadPage());
       if (request.method === "GET" && path === "/docs") return html(200, docsPage());
       if (request.method === "GET" && path === "/api/download") return await handleDownload(url);
+      if (request.method === "GET" && (path === "/api/chapters" || path === "/api/chapter-count")) return await handleChapterCount(url);
       return json(404, { code: 404, message: "not found" });
     } catch (err) {
       console.error(JSON.stringify({ message: "request failed", error: err && err.message ? err.message : String(err) }));

@@ -88,6 +88,39 @@ curl -L -o range.txt \
 | 416 | `range beyond last chapter`，并带 `total` | 起始或结束超过最后一章 |
 | 502 | 上游失败说明 | 目录、正文或解密失败 |
 
+## 章节总数接口
+
+`GET /api/chapters`（别名 `GET /api/chapter-count`）
+
+| 参数 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `url` | 是 | 无 | 小说链接，也可用别名 `book_url`。支持的链接与下载接口相同。不传或为空时返回 400 `url required` |
+| `api_key` | 是 | 无 | API Key。也可以改用请求头或登录 Cookie 传递 |
+
+计数标准和下载接口一致：两个接口读取同一份目录，按同样的顺序编号，章节序号从 1 开始。返回的 `total` 就是下载接口里 `start` 和 `end` 能取到的最大章节号，也和下载接口 416 响应里的 `total` 相同。
+
+成功：HTTP 200，`application/json`。
+
+```json
+{
+  "code": 0,
+  "platform": "fanqie",
+  "book_id": "7620320781121096728",
+  "title": "转生红龙的我能力没有上限！",
+  "author": "白发的精灵",
+  "total": 66
+}
+```
+
+`platform` 为 `fanqie`（番茄）或 `qimao`（七猫）。
+
+```bash
+curl -H "X-API-Key: $API_KEY" \
+  "https://txt.qingyi01.org/api/chapters?url=https://fanqienovel.com/page/7620320781121096728"
+```
+
+错误：401 未提供或密钥不对；400 缺少链接或链接不支持；404 找不到这本书；502 获取目录失败。
+
 ## 页面
 
 登录后可打开：
