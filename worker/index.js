@@ -125,7 +125,109 @@ function downloadPage() {
 <label>结束章（可选，含该章）</label>
 <input name="end" inputmode="numeric" placeholder="默认最后一章">
 <button type="submit">下载 TXT</button>
-</form>`);
+</form>
+
+<h2>接口测试</h2>
+<p>使用上面填写的链接和章节范围，在页面内直接调用接口并查看结果，不会跳转页面。登录后的 Cookie 会自动带上。</p>
+<p>
+<button type="button" id="testCount">测试章节总数接口</button>
+<button type="button" id="testDownload">测试下载接口</button>
+</p>
+<div id="testResult" hidden>
+<p id="testStatus"></p>
+<p>请求地址：<code id="testUrl"></code></p>
+<pre id="testBody"></pre>
+<p id="testSave" hidden><a id="testSaveLink" download>保存返回的 TXT</a></p>
+</div>
+<script>
+(function () {
+  var form = document.querySelector('form[action="/api/download"]');
+  var box = document.getElementById('testResult');
+  var statusEl = document.getElementById('testStatus');
+  var urlEl = document.getElementById('testUrl');
+  var bodyEl = document.getElementById('testBody');
+  var saveP = document.getElementById('testSave');
+  var saveA = document.getElementById('testSaveLink');
+  var lastBlobUrl = null;
+
+  function value(name) {
+    var el = form.elements[name];
+    return el ? String(el.value || '').trim() : '';
+  }
+
+  function show(status, text, cls) {
+    box.hidden = false;
+    statusEl.textContent = status;
+    statusEl.className = cls || '';
+    bodyEl.textContent = text;
+  }
+
+  function resetSave() {
+    saveP.hidden = true;
+    if (lastBlobUrl) { URL.revokeObjectURL(lastBlobUrl); lastBlobUrl = null; }
+  }
+
+  function filenameFrom(disposition) {
+    if (!disposition) return 'download.txt';
+    var m = /filename\\*=UTF-8''([^;]+)/i.exec(disposition);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) {} }
+    m = /filename="([^"]+)"/i.exec(disposition);
+    return m ? m[1] : 'download.txt';
+  }
+
+  async function run(kind) {
+    resetSave();
+    var bookUrl = value('url');
+    if (!bookUrl) { urlEl.textContent = ''; show('请先填写小说链接', '', 'err'); return; }
+    var params = new URLSearchParams();
+    params.set('url', bookUrl);
+    var path = '/api/chapters';
+    if (kind === 'download') {
+      path = '/api/download';
+      if (value('start')) params.set('start', value('start'));
+      if (value('end')) params.set('end', value('end'));
+    }
+    var target = path + '?' + params.toString();
+    urlEl.textContent = target;
+    show('请求中…', '');
+    var started = Date.now();
+    try {
+      var res = await fetch(target, { credentials: 'same-origin', cache: 'no-store' });
+      var ms = Date.now() - started;
+      var type = res.headers.get('Content-Type') || '';
+      var text = await res.text();
+      var summary = 'HTTP ' + res.status + ' ' + (res.ok ? '成功' : '失败') + '，耗时 ' + ms + ' ms，类型 ' + type;
+      if (kind === 'count' && res.ok) {
+        try {
+          var data = JSON.parse(text);
+          summary += '，章节总数 ' + data.total;
+          text = JSON.stringify(data, null, 2);
+        } catch (e) {}
+      }
+      if (kind === 'download' && res.ok) {
+        var bytes = new TextEncoder().encode(text).length;
+        summary += '，大小 ' + bytes + ' 字节';
+        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        lastBlobUrl = URL.createObjectURL(blob);
+        saveA.href = lastBlobUrl;
+        saveA.download = filenameFrom(res.headers.get('Content-Disposition'));
+        saveP.hidden = false;
+        if (text.length > 4000) {
+          text = text.slice(0, 4000) + '\\n\\n……（内容较长，这里只显示前 4000 个字符，完整内容请点下方保存）';
+        }
+      } else if (!res.ok) {
+        try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+      }
+      show(summary, text, res.ok ? '' : 'err');
+    } catch (err) {
+      show('请求失败：' + (err && err.message ? err.message : String(err)), '', 'err');
+    }
+  }
+
+  document.getElementById('testCount').addEventListener('click', function () { run('count'); });
+  document.getElementById('testDownload').addEventListener('click', function () { run('download'); });
+})();
+</script>`);
 }
 
 function docsPage() {
@@ -243,6 +345,7 @@ curl -H "X-API-Key: &lt;API Key&gt;" \
 <p>登录后可以打开：</p>
 <ul>
 <li><code>/download</code>：填写小说链接和可选的起始章、结束章，下载 TXT。起始章留空时为 1，结束章留空时为最后一章。</li>
+<li><code>/download</code> 页面下方的「接口测试」：用页面上填写的链接和章节范围，直接测试章节总数接口和下载接口，页面会显示 HTTP 状态码、耗时和返回内容；下载成功时可以保存返回的 TXT。</li>
 <li><code>/docs</code>：本页。</li>
 </ul>`);
 }
