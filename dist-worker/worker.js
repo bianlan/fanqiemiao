@@ -1882,7 +1882,109 @@ function downloadPage() {
 <label>\u7ED3\u675F\u7AE0\uFF08\u53EF\u9009\uFF0C\u542B\u8BE5\u7AE0\uFF09</label>
 <input name="end" inputmode="numeric" placeholder="\u9ED8\u8BA4\u6700\u540E\u4E00\u7AE0">
 <button type="submit">\u4E0B\u8F7D TXT</button>
-</form>`);
+</form>
+
+<h2>\u63A5\u53E3\u6D4B\u8BD5</h2>
+<p>\u4F7F\u7528\u4E0A\u9762\u586B\u5199\u7684\u94FE\u63A5\u548C\u7AE0\u8282\u8303\u56F4\uFF0C\u5728\u9875\u9762\u5185\u76F4\u63A5\u8C03\u7528\u63A5\u53E3\u5E76\u67E5\u770B\u7ED3\u679C\uFF0C\u4E0D\u4F1A\u8DF3\u8F6C\u9875\u9762\u3002\u767B\u5F55\u540E\u7684 Cookie \u4F1A\u81EA\u52A8\u5E26\u4E0A\u3002</p>
+<p>
+<button type="button" id="testCount">\u6D4B\u8BD5\u7AE0\u8282\u603B\u6570\u63A5\u53E3</button>
+<button type="button" id="testDownload">\u6D4B\u8BD5\u4E0B\u8F7D\u63A5\u53E3</button>
+</p>
+<div id="testResult" hidden>
+<p id="testStatus"></p>
+<p>\u8BF7\u6C42\u5730\u5740\uFF1A<code id="testUrl"></code></p>
+<pre id="testBody"></pre>
+<p id="testSave" hidden><a id="testSaveLink" download>\u4FDD\u5B58\u8FD4\u56DE\u7684 TXT</a></p>
+</div>
+<script>
+(function () {
+  var form = document.querySelector('form[action="/api/download"]');
+  var box = document.getElementById('testResult');
+  var statusEl = document.getElementById('testStatus');
+  var urlEl = document.getElementById('testUrl');
+  var bodyEl = document.getElementById('testBody');
+  var saveP = document.getElementById('testSave');
+  var saveA = document.getElementById('testSaveLink');
+  var lastBlobUrl = null;
+
+  function value(name) {
+    var el = form.elements[name];
+    return el ? String(el.value || '').trim() : '';
+  }
+
+  function show(status, text, cls) {
+    box.hidden = false;
+    statusEl.textContent = status;
+    statusEl.className = cls || '';
+    bodyEl.textContent = text;
+  }
+
+  function resetSave() {
+    saveP.hidden = true;
+    if (lastBlobUrl) { URL.revokeObjectURL(lastBlobUrl); lastBlobUrl = null; }
+  }
+
+  function filenameFrom(disposition) {
+    if (!disposition) return 'download.txt';
+    var m = /filename\\*=UTF-8''([^;]+)/i.exec(disposition);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) {} }
+    m = /filename="([^"]+)"/i.exec(disposition);
+    return m ? m[1] : 'download.txt';
+  }
+
+  async function run(kind) {
+    resetSave();
+    var bookUrl = value('url');
+    if (!bookUrl) { urlEl.textContent = ''; show('\u8BF7\u5148\u586B\u5199\u5C0F\u8BF4\u94FE\u63A5', '', 'err'); return; }
+    var params = new URLSearchParams();
+    params.set('url', bookUrl);
+    var path = '/api/chapters';
+    if (kind === 'download') {
+      path = '/api/download';
+      if (value('start')) params.set('start', value('start'));
+      if (value('end')) params.set('end', value('end'));
+    }
+    var target = path + '?' + params.toString();
+    urlEl.textContent = target;
+    show('\u8BF7\u6C42\u4E2D\u2026', '');
+    var started = Date.now();
+    try {
+      var res = await fetch(target, { credentials: 'same-origin', cache: 'no-store' });
+      var ms = Date.now() - started;
+      var type = res.headers.get('Content-Type') || '';
+      var text = await res.text();
+      var summary = 'HTTP ' + res.status + ' ' + (res.ok ? '\u6210\u529F' : '\u5931\u8D25') + '\uFF0C\u8017\u65F6 ' + ms + ' ms\uFF0C\u7C7B\u578B ' + type;
+      if (kind === 'count' && res.ok) {
+        try {
+          var data = JSON.parse(text);
+          summary += '\uFF0C\u7AE0\u8282\u603B\u6570 ' + data.total;
+          text = JSON.stringify(data, null, 2);
+        } catch (e) {}
+      }
+      if (kind === 'download' && res.ok) {
+        var bytes = new TextEncoder().encode(text).length;
+        summary += '\uFF0C\u5927\u5C0F ' + bytes + ' \u5B57\u8282';
+        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        lastBlobUrl = URL.createObjectURL(blob);
+        saveA.href = lastBlobUrl;
+        saveA.download = filenameFrom(res.headers.get('Content-Disposition'));
+        saveP.hidden = false;
+        if (text.length > 4000) {
+          text = text.slice(0, 4000) + '\\n\\n\u2026\u2026\uFF08\u5185\u5BB9\u8F83\u957F\uFF0C\u8FD9\u91CC\u53EA\u663E\u793A\u524D 4000 \u4E2A\u5B57\u7B26\uFF0C\u5B8C\u6574\u5185\u5BB9\u8BF7\u70B9\u4E0B\u65B9\u4FDD\u5B58\uFF09';
+        }
+      } else if (!res.ok) {
+        try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+      }
+      show(summary, text, res.ok ? '' : 'err');
+    } catch (err) {
+      show('\u8BF7\u6C42\u5931\u8D25\uFF1A' + (err && err.message ? err.message : String(err)), '', 'err');
+    }
+  }
+
+  document.getElementById('testCount').addEventListener('click', function () { run('count'); });
+  document.getElementById('testDownload').addEventListener('click', function () { run('download'); });
+})();
+<\/script>`);
 }
 function docsPage() {
   return pageShell("\u63A5\u53E3\u8BF4\u660E", `
@@ -1993,6 +2095,7 @@ curl -H "X-API-Key: &lt;API Key&gt;"   "https://txt.qingyi01.org/api/chapters?ur
 <p>\u767B\u5F55\u540E\u53EF\u4EE5\u6253\u5F00\uFF1A</p>
 <ul>
 <li><code>/download</code>\uFF1A\u586B\u5199\u5C0F\u8BF4\u94FE\u63A5\u548C\u53EF\u9009\u7684\u8D77\u59CB\u7AE0\u3001\u7ED3\u675F\u7AE0\uFF0C\u4E0B\u8F7D TXT\u3002\u8D77\u59CB\u7AE0\u7559\u7A7A\u65F6\u4E3A 1\uFF0C\u7ED3\u675F\u7AE0\u7559\u7A7A\u65F6\u4E3A\u6700\u540E\u4E00\u7AE0\u3002</li>
+<li><code>/download</code> \u9875\u9762\u4E0B\u65B9\u7684\u300C\u63A5\u53E3\u6D4B\u8BD5\u300D\uFF1A\u7528\u9875\u9762\u4E0A\u586B\u5199\u7684\u94FE\u63A5\u548C\u7AE0\u8282\u8303\u56F4\uFF0C\u76F4\u63A5\u6D4B\u8BD5\u7AE0\u8282\u603B\u6570\u63A5\u53E3\u548C\u4E0B\u8F7D\u63A5\u53E3\uFF0C\u9875\u9762\u4F1A\u663E\u793A HTTP \u72B6\u6001\u7801\u3001\u8017\u65F6\u548C\u8FD4\u56DE\u5185\u5BB9\uFF1B\u4E0B\u8F7D\u6210\u529F\u65F6\u53EF\u4EE5\u4FDD\u5B58\u8FD4\u56DE\u7684 TXT\u3002</li>
 <li><code>/docs</code>\uFF1A\u672C\u9875\u3002</li>
 </ul>`);
 }
