@@ -5,3 +5,5 @@ downloads/
 kernel/
 npm-debug.log*
 .env
+.dev.vars
+.wrangler/

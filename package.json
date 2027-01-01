@@ -7,10 +7,16 @@
   "scripts": {
     "start": "node server/index.js",
     "selftest": "node test/selftest.js",
-    "smoke": "node test/smoke.js"
+    "smoke": "node test/smoke.js",
+    "build": "node scripts/build-worker.mjs",
+    "dev": "npm run build && wrangler dev --local"
   },
   "engines": {
     "node": ">=18"
   },
-  "license": "SEE LICENSE IN README.md"
+  "license": "SEE LICENSE IN README.md",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.177.0"
+  }
 }

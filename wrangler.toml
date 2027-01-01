@@ -1,0 +1,23 @@
+name = "fanqiemiao"
+main = "dist-worker/worker.js"
+compatibility_date = "2026-12-31"
+compatibility_flags = ["nodejs_compat"]
+
+# API_KEY is a secret. Set it with: wrangler secret put API_KEY
+# Local wrangler dev reads it from .dev.vars (not committed).
+
+[limits]
+# Whole-book downloads unzip and decrypt on the request path.
+# Workers Paid can raise CPU; 30s is the paid default. Raise in the dashboard if a long book hits the CPU cap.
+cpu_ms = 30000
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.05
